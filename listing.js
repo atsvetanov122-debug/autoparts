@@ -1,84 +1,105 @@
-function qs(k){return new URLSearchParams(location.search).get(k)||"";}
-function esc(v){return v==null?"":String(v).replace(/[&<>"]/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s]));}
-function getRegion(){ return localStorage.getItem("region") || "US"; }
-function setRegion(val){ localStorage.setItem("region", val); }
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const state = {
+  category: params.get('category') || 'engines',
+  region: params.get('region') || 'US',
+  q: params.get('q') || '',
+  minPrice: params.get('minPrice') || '',
+  maxPrice: params.get('maxPrice') || '',
+  condition: params.get('condition') || '',
+  sort: params.get('sort') || 'BestMatch',
+  page: parseInt(params.get('page') || '1', 10)
+};
 
-async function fetchParts(params){
-  const url = new URL(location.origin + "/api");
-  url.searchParams.set("category", params.category);
-  url.searchParams.set("region", getRegion());
-  if(params.q) url.searchParams.set("q", params.q);
-  if(params.minPrice) url.searchParams.set("minPrice", params.minPrice);
-  if(params.maxPrice) url.searchParams.set("maxPrice", params.maxPrice);
-  if(params.condition) url.searchParams.set("condition", params.condition);
-  url.searchParams.set("sort", params.sort||"BestMatch");
-  url.searchParams.set("page", params.page||"1");
-  url.searchParams.set("limit", params.limit||"50");
+// Fill form
+$('#category').value = state.category;
+$('#region').value   = state.region;
+$('#q').value        = state.q;
+$('#minPrice').value = state.minPrice;
+$('#maxPrice').value = state.maxPrice;
+$('#condition').value= state.condition;
+$('#sort').value     = state.sort;
 
-  const res = await fetch(url.toString());
-  return await res.json();
-}
-
-function renderTable(items){
-  const rows = document.getElementById("rows");
-  rows.innerHTML = items.map(it=>`
-    <tr>
-      <td>${it.image? `<img src="${esc(it.image)}" alt="" class="thumb">` : ""}</td>
-      <td><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a></td>
-      <td>${esc(it.seller||"")}</td>
-      <td>${esc(it.price||"")}</td>
-      <td>${esc(it.shipping||"")}</td>
-      <td>${esc(it.condition||"")}</td>
-      <td><button data-add='${esc(JSON.stringify(it))}'>Add</button></td>
-    </tr>
-  `).join("");
-  rows.querySelectorAll("button[data-add]").forEach(btn=>{
-    btn.addEventListener("click",()=>addToBuild(JSON.parse(btn.dataset.add)));
+async function fetchResults() {
+  const sp = new URLSearchParams({
+    category: state.category,
+    region: state.region,
+    q: state.q,
+    minPrice: state.minPrice,
+    maxPrice: state.maxPrice,
+    condition: state.condition,
+    sort: state.sort,
+    page: String(state.page),
+    limit: '48'
   });
-}
-
-function renderPager(page, count, limit){
-  const pager = document.getElementById("pager");
-  const totalPages = Math.max(1, Math.ceil(count/limit));
-  let html = "";
-  for(let p=1; p<=Math.min(totalPages, 10); p++){
-    html += `<a class="page ${p==page?'active':''}" data-p="${p}">${p}</a>`;
+  const r = await fetch(`/api?${sp.toString()}`);
+  if (!r.ok) {
+    const t = await r.text();
+    throw new Error(`API error ${r.status}: ${t}`);
   }
-  pager.innerHTML = html;
-  pager.querySelectorAll("a.page").forEach(a=>a.addEventListener("click",()=>{
-    doSearch({page: a.dataset.p});
-  }));
+  return r.json();
 }
 
-function addToBuild(item){
-  const key = "build_items";
-  const arr = JSON.parse(localStorage.getItem(key)||"[]");
-  arr.push(item);
-  localStorage.setItem(key, JSON.stringify(arr));
-  alert("Added to build.");
+function render(items, count) {
+  const box = $('#results');
+  box.innerHTML = '';
+  if (!items || items.length === 0) {
+    box.innerHTML = '<p class="muted">No results. Try different keywords or region.</p>';
+    return;
+  }
+  for (const it of items) {
+    const card = document.createElement('a');
+    card.className = 'item';
+    card.href = it.url || '#';
+    card.target = '_blank';
+    card.rel = 'noopener noreferrer';
+    card.innerHTML = `
+      <div class="thumb">${it.image ? `<img src="${it.image}" alt="">` : '<div class="ph"></div>'}</div>
+      <div class="meta">
+        <h3>${it.title || 'Untitled'}</h3>
+        <p class="muted">${it.condition || ''} ${it.seller ? ' • ' + it.seller : ''}</p>
+        <div class="price">${it.price || ''}</div>
+      </div>
+    `;
+    box.appendChild(card);
+  }
+  $('#pager').innerHTML = `
+    <div class="pager-row">
+      <button ${state.page<=1?'disabled':''} id="prev">Prev</button>
+      <span>Page ${state.page}</span>
+      <button id="next">Next</button>
+    </div>
+  `;
+  $('#prev')?.addEventListener('click', () => { state.page=Math.max(1,state.page-1); updateUrl(); load(); });
+  $('#next')?.addEventListener('click', () => { state.page=state.page+1; updateUrl(); load(); });
 }
 
-async function doSearch(overrides={}){
-  const params = {
-    category: qs("category")||"engines",
-    q: document.getElementById("q").value.trim(),
-    minPrice: document.getElementById("minPrice").value,
-    maxPrice: document.getElementById("maxPrice").value,
-    condition: document.getElementById("condition").value,
-    sort: document.getElementById("sort").value,
-    page: overrides.page || "1",
-    limit: "50"
-  };
-  const data = await fetchParts(params);
-  document.getElementById("heading").textContent = (qs("category")||"Parts").toUpperCase() + " — " + (localStorage.getItem("region")||"US");
-  renderTable(data.items||[]);
-  renderPager(data.page||1, data.count||0, data.limit||50);
+function updateUrl() {
+  const sp = new URLSearchParams();
+  Object.entries(state).forEach(([k,v]) => { if (v) sp.set(k, String(v)); });
+  history.replaceState({}, '', `?${sp.toString()}`);
 }
 
-window.addEventListener("DOMContentLoaded",()=>{
-  const regionSel = document.getElementById("region");
-  regionSel.value = localStorage.getItem("region") || "US";
-  regionSel.addEventListener("change",(e)=>{ setRegion(e.target.value); doSearch(); });
-  document.getElementById("apply").addEventListener("click", ()=>doSearch());
-  doSearch();
+async function load() {
+  $('#results').innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    const { items, count } = await fetchResults();
+    render(items, count);
+  } catch (err) {
+    $('#results').innerHTML = `<pre class="error">${String(err)}</pre>`;
+  }
+}
+document.getElementById('filters').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.category = $('#category').value;
+  state.region   = $('#region').value;
+  state.q        = $('#q').value.trim();
+  state.minPrice = $('#minPrice').value.trim();
+  state.maxPrice = $('#maxPrice').value.trim();
+  state.condition= $('#condition').value;
+  state.sort     = $('#sort').value;
+  state.page     = 1;
+  updateUrl();
+  load();
 });
+load();

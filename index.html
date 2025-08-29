@@ -1,59 +1,80 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Car Part Picker</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoParts Picker</title>
   <link rel="stylesheet" href="styles.css">
-  <script>
-    function saveRegion(val){ localStorage.setItem("region", val); }
-    function loadRegion(){ return localStorage.getItem("region") || "US"; }
-    window.addEventListener("DOMContentLoaded", ()=>{
-      document.getElementById("region").value = loadRegion();
-      document.getElementById("region").addEventListener("change", (e)=>{
-        saveRegion(e.target.value);
-        alert("Region saved: " + e.target.value);
-      });
-    });
-  </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">Car Part Picker</div>
-    <nav>
-      <select id="region" class="region">
-        <option value="US">US</option>
-        <option value="UK">UK</option>
-        <option value="DE">DE</option>
-        <option value="AU">AU</option>
-        <option value="CA">CA</option>
-      </select>
-      <a href="builder.html">My Build</a>
-    </nav>
+  <header class="wrap">
+    <h1>AutoParts Picker</h1>
+    <p class="muted">PCPartPicker-style catalog using live eBay listings (no CLI).</p>
   </header>
+
   <main class="wrap">
-    <h1>Browse Categories</h1>
-    <div class="grid cats">
-      <a class="cat" href="listing.html?category=engines">Engines</a>
-      <a class="cat" href="listing.html?category=transmissions">Transmissions</a>
-      <a class="cat" href="listing.html?category=exhaust">Exhaust</a>
-      <a class="cat" href="listing.html?category=suspension">Suspension</a>
-      <a class="cat" href="listing.html?category=brakes">Brakes</a>
-      <a class="cat" href="listing.html?category=wheels">Wheels</a>
-      <a class="cat" href="listing.html?category=tires">Tires</a>
-      <a class="cat" href="listing.html?category=interior">Interior</a>
-      <a class="cat" href="listing.html?category=exterior">Exterior</a>
-      <a class="cat" href="listing.html?category=electronics">Electronics</a>
-      <a class="cat" href="listing.html?category=cooling">Cooling</a>
-      <a class="cat" href="listing.html?category=fuel">Fuel Systems</a>
-      <a class="cat" href="listing.html?category=ignition">Ignition</a>
-      <a class="cat" href="listing.html?category=intake">Air Intake</a>
-      <a class="cat" href="listing.html?category=drivetrain">Drivetrain</a>
-      <a class="cat" href="listing.html?category=forcedinduction">Turbo & Superchargers</a>
-      <a class="cat" href="listing.html?category=manifolds">Manifolds / Downpipes</a>
-      <a class="cat" href="listing.html?category=lighting">Lighting</a>
-      <a class="cat" href="listing.html?category=misc">Performance Parts</a>
-    </div>
+    <section class="card">
+      <h2>Browse Categories</h2>
+      <div class="grid cats">
+        <a class="pill" href="listing.html?category=engines">Engines</a>
+        <a class="pill" href="listing.html?category=forcedinduction">Forced Induction</a>
+        <a class="pill" href="listing.html?category=transmissions">Transmissions</a>
+        <a class="pill" href="listing.html?category=wheels">Wheels</a>
+        <a class="pill" href="listing.html?category=tires">Tires</a>
+        <a class="pill" href="listing.html?category=suspension">Suspension</a>
+        <a class="pill" href="listing.html?category=brakes">Brakes</a>
+        <a class="pill" href="listing.html?category=exhaust">Exhaust</a>
+        <a class="pill" href="listing.html?category=intake">Intake</a>
+        <a class="pill" href="listing.html?category=electronics">Electronics</a>
+        <a class="pill" href="listing.html?category=lighting">Lighting</a>
+        <a class="pill" href="listing.html?category=interior">Interior</a>
+        <a class="pill" href="listing.html?category=exterior">Exterior</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Quick Search</h2>
+      <form id="searchForm" class="searchbar">
+        <select id="cat">
+          <option value="engines">Engines</option>
+          <option value="forcedinduction">Forced Induction</option>
+          <option value="transmissions">Transmissions</option>
+          <option value="wheels">Wheels</option>
+          <option value="tires">Tires</option>
+          <option value="suspension">Suspension</option>
+          <option value="brakes">Brakes</option>
+          <option value="exhaust">Exhaust</option>
+          <option value="intake">Intake</option>
+          <option value="electronics">Electronics</option>
+          <option value="lighting">Lighting</option>
+          <option value="interior">Interior</option>
+          <option value="exterior">Exterior</option>
+        </select>
+        <input id="q" type="search" placeholder="e.g. 2JZ, Volk TE37, coilovers..." />
+        <select id="region">
+          <option value="US">US</option>
+          <option value="UK">UK</option>
+          <option value="DE">DE</option>
+          <option value="AU">AU</option>
+          <option value="CA">CA</option>
+        </select>
+        <button type="submit">Search</button>
+      </form>
+    </section>
   </main>
+
+  <script>
+    document.getElementById('searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cat = document.getElementById('cat').value;
+      const q = encodeURIComponent(document.getElementById('q').value.trim());
+      const region = document.getElementById('region').value;
+      const url = new URL('listing.html', location.href);
+      url.searchParams.set('category', cat);
+      if (q) url.searchParams.set('q', q);
+      url.searchParams.set('region', region);
+      location.href = url.toString();
+    });
+  </script>
 </body>
 </html>
