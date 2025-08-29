@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>My Build</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    function moneyToNum(s){const m=(s||"").match(/[\d\.]+/);return m?parseFloat(m[0]):0;}
+    function render(){
+      const arr = JSON.parse(localStorage.getItem("build_items")||"[]");
+      const tbody = document.getElementById("rows");
+      let sum = 0;
+      tbody.innerHTML = arr.map((it,idx)=>{
+        const p = moneyToNum(it.price);
+        sum += p;
+        return `<tr>
+          <td>${it.image? `<img class="thumb" src="${it.image}">`:""}</td>
+          <td><a target="_blank" href="${it.url}">${it.title||""}</a><div style="color:#666;font-size:12px">${it.seller||""}</div></td>
+          <td>${it.price||""}</td>
+          <td><button data-i="${idx}">Remove</button></td>
+        </tr>`;
+      }).join("");
+      document.getElementById("total").textContent = sum.toFixed(2);
+      tbody.querySelectorAll("button[data-i]").forEach(b=>b.addEventListener("click",()=>{
+        const i = parseInt(b.dataset.i); const arr = JSON.parse(localStorage.getItem("build_items")||"[]");
+        arr.splice(i,1); localStorage.setItem("build_items", JSON.stringify(arr)); render();
+      }));
+    }
+    window.addEventListener("DOMContentLoaded", render);
+  </script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><a href="index.html" style="color:#fff;text-decoration:none">Car Part Picker</a></div>
+</header>
+<main class="wrap">
+  <h1>Your Build</h1>
+  <table class="parts">
+    <thead><tr><th>Image</th><th>Part</th><th>Price</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+    <tfoot><tr><td colspan="2" style="text-align:right">Estimated total:</td><td id="total">$0.00</td><td></td></tr></tfoot>
+  </table>
+</main>
+</body>
+</html>

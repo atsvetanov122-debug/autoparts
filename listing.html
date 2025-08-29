@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Browse Parts</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="listing.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><a href="index.html">Car Part Picker</a></div>
+  <nav>
+    <select id="region" class="region">
+      <option value="US">US</option>
+      <option value="UK">UK</option>
+      <option value="DE">DE</option>
+      <option value="AU">AU</option>
+      <option value="CA">CA</option>
+    </select>
+    <a href="builder.html">My Build</a>
+  </nav>
+</header>
+<main class="wrap grid2">
+  <aside class="sidebar">
+    <h3>Filters</h3>
+    <label>Search<input type="text" id="q" placeholder="keywords"></label>
+    <label>Condition
+      <select id="condition">
+        <option value="">Any</option>
+        <option>New</option>
+        <option>Used</option>
+      </select>
+    </label>
+    <div class="row">
+      <label>Min Price<input type="number" id="minPrice" min="0" step="1"></label>
+      <label>Max Price<input type="number" id="maxPrice" min="0" step="1"></label>
+    </div>
+    <label>Sort
+      <select id="sort">
+        <option value="BestMatch">Best Match</option>
+        <option value="CurrentPriceHighest">Price: High</option>
+        <option value="PricePlusShippingLowest">Price+Ship: Low</option>
+        <option value="EndTimeSoonest">Ending Soon</option>
+      </select>
+    </label>
+    <button id="apply">Apply</button>
+  </aside>
+  <section>
+    <h1 id="heading">Parts</h1>
+    <table class="parts">
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th>Name</th>
+          <th>Seller</th>
+          <th>Price</th>
+          <th>Shipping</th>
+          <th>Condition</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="pager" id="pager"></div>
+  </section>
+</main>
+</body>
+</html>
